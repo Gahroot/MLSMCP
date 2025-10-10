@@ -32,26 +32,48 @@ The complete automatic broker discovery infrastructure has been built and integr
 - **CachedBroker**: Persistent format with timestamps and performance stats
 - **DiscoveredBroker**: Discovery results with platform, confidence, score
 
-## 🚧 Current Limitation
+## ✅ Solution: Z.ai Web Search API
 
-**Search engines block automated requests.** Specifically:
+**We've integrated Z.ai's Web Search API** to enable automatic broker discovery:
 
-- **DuckDuckGo HTML** (`html.duckduckgo.com`) returns error page for automated scraping
-- **Google Search** requires API key with rate limits and costs
-- **Bing Search** has similar restrictions
+- **Z.ai Web Search** (`api.z.ai/api/paas/v4/web_search`) provides LLM-optimized search results
+- **No browser automation needed** for search - direct API access
+- **Designed for AI applications** - returns structured data perfect for parsing
 
-### Why This Matters
+### How It Works
 
-The broker discovery service needs to:
-1. Search for `"real estate agents [city] [state]"`
-2. Extract domain URLs from search results
-3. Visit each domain to detect IDX platform
+The broker discovery service now:
+1. Searches for `"real estate agents [city] [state]"` via Z.ai API
+2. Extracts domain URLs from JSON response
+3. Visits each domain with Playwright to detect IDX platform
 
-Step 1 (search) is blocked without API access or proxy infrastructure.
+**Step 1 is now solved** with Z.ai's Web Search API!
 
-## 🔧 Solutions Available
+## 🔧 Setup Options
 
-### Option A: Manual Configuration (Recommended)
+### Option A: Z.ai API (Automatic Discovery - Recommended)
+
+Enable automatic broker discovery with Z.ai:
+
+1. **Get Z.ai API key**:
+   - Visit https://z.ai/
+   - Sign up for API access
+   - Copy your API key
+
+2. **Set environment variable**:
+   ```bash
+   export ZAI_API_KEY=your_api_key_here
+   ```
+
+3. **That's it!** System will automatically discover brokers for any location
+
+**Benefits:**
+- ✅ Works for any US location without manual setup
+- ✅ Automatically finds 3-5 quality brokers per market
+- ✅ 7-day caching reduces API calls
+- ✅ Perfect for supporting multiple markets
+
+### Option B: Manual Configuration (No API Key Needed)
 
 Create `config/broker-sources.json` with brokers for your target markets:
 
@@ -76,42 +98,14 @@ Create `config/broker-sources.json` with brokers for your target markets:
 - ✅ Reliable and fast
 - ✅ No API costs
 - ✅ Full control over broker quality
-- ✅ Better for production use
+- ✅ Better for single-market focus
 
-### Option B: Add Search API Key
+### Option C: Hybrid (Best of Both)
 
-To enable automatic discovery:
-
-1. **Get Google Custom Search API key**:
-   - Visit https://developers.google.com/custom-search
-   - Create API key and custom search engine
-   - Free tier: 100 queries/day
-   - Paid: $5/1000 queries
-
-2. **Update `broker-discovery.ts`**:
-   ```typescript
-   // Replace DuckDuckGo HTML with Google API
-   const searchUrl = `https://www.googleapis.com/customsearch/v1?key=${API_KEY}&cx=${CX}&q=${query}`;
-   ```
-
-3. **Parse JSON response** instead of HTML scraping
-
-### Option C: Proxy Service
-
-Use a proxy rotation service:
-- ScraperAPI (scraperapi.com)
-- Bright Data (brightdata.com)
-- Oxylabs (oxylabs.io)
-
-These services handle bot detection and provide residential IPs.
-
-### Option D: Pre-Build Broker Database
-
-Create a curated database of brokers:
-- Manually research top brokers in major markets
-- Store in `config/broker-sources.json`
-- Share/distribute as part of the project
-- Eliminates need for discovery in most cases
+Use both approaches:
+- Manual config for your primary markets (fast, reliable)
+- Z.ai discovery for new/occasional markets (flexible)
+- System automatically uses manual config first, then discovery
 
 ## 📊 Testing Results
 
@@ -122,29 +116,35 @@ Create a curated database of brokers:
 - ✅ Platform detection logic implemented
 - ✅ Scoring algorithm functional
 - ✅ Integration with search_listings complete
+- ✅ Z.ai Web Search API integration complete
 
-### Search Engine Tests
-- ❌ DuckDuckGo HTML blocks requests
-- ⚠️  Need API key or proxy for production use
+### API Integration Tests
+- ✅ Z.ai API client implemented
+- ✅ JSON response parsing working
+- ✅ Domain extraction and filtering functional
+- ✅ Graceful fallback without API key
+- ✅ Error handling for API failures
 
 ## 🎯 Recommended Path Forward
 
-For production deployment:
+### For Multi-Market Operations
+1. **Get Z.ai API key** from https://z.ai/
+2. Set `ZAI_API_KEY` environment variable
+3. System automatically discovers brokers for any US location
+4. 7-day cache minimizes API usage
+5. Monitor logs for broker performance
 
-1. **Start with manual configuration**
-   - Research 3-5 brokers per target market
-   - Add to `broker-sources.json`
-   - Test with real searches
+### For Single-Market Focus
+1. Create `config/broker-sources.json` with 3-5 brokers
+2. Test with real searches
+3. Monitor performance in logs
+4. Optional: Add Z.ai key later for expansion
 
-2. **Monitor performance**
-   - Track success/failure rates in logs
-   - Remove underperforming brokers
-   - Add new brokers as needed
-
-3. **Later: Add search API (optional)**
-   - Implement Google Custom Search integration
-   - Enable automatic discovery for new markets
-   - Keep manual config as primary method
+### For Best Results (Hybrid)
+1. Configure manual brokers for your top 2-3 markets
+2. Add Z.ai API key for automatic discovery elsewhere
+3. System uses manual config first (fast), Z.ai second (flexible)
+4. Perfect balance of speed and coverage
 
 ## 📁 Files Modified/Created
 

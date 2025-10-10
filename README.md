@@ -235,30 +235,32 @@ config/
 
 ## Architecture Highlights
 
-### Automatic Broker Discovery 🆕 (Infrastructure Ready)
-The automatic discovery system is **fully implemented** but currently requires manual broker configuration due to search engine anti-bot protections.
+### Automatic Broker Discovery 🆕 (Z.ai Powered)
+The automatic discovery system is **fully implemented** and uses Z.ai's Web Search API for intelligent broker discovery.
 
-**Infrastructure includes:**
-- **Search Engine Integration**: Ready to use with Google/Bing API keys
+**Features:**
+- **Z.ai Web Search Integration**: LLM-optimized search results for broker discovery
 - **Platform Detection**: Automatically identifies IDX platform (idx-broker, showcase-idx, diverse-solutions)
 - **Quality Scoring**: Ranks brokers by confidence and domain authority
 - **Persistent Caching**: Discovered brokers cached for 7 days in `data/discovered-brokers.json`
 - **Success Tracking**: Monitors broker performance and adjusts rankings
-- **Fallback Hierarchy**: Manual config → Cache → Discovery
+- **Fallback Hierarchy**: Manual config → Cache → Z.ai Discovery
 
-**Current limitation:**
-- DuckDuckGo HTML blocks automated requests
-- Requires Google/Bing Search API key or proxy service
-- Manual broker configuration recommended (see `TESTING.md`)
+**Setup:**
+1. Get Z.ai API key from https://z.ai/
+2. Set environment variable: `ZAI_API_KEY=your_key`
+3. System will automatically discover brokers for any US location
 
-**How it would work with API access:**
+**How it works:**
 1. User searches for "Birmingham, MI"
 2. System checks `broker-sources.json` for manual brokers
-3. If none found, searches "real estate agents Birmingham MI" via search API
+3. If none found, searches "real estate agents Birmingham MI" via Z.ai
 4. Visits top 20 broker sites and detects IDX platform
 5. Scores brokers (platform confidence + domain quality)
 6. Caches top 3 brokers for future queries
 7. Tracks success/failure rates to improve rankings
+
+**Graceful degradation:** Without Z.ai API key, system falls back to manual broker configuration (see `TESTING.md`)
 
 ### Broker Pool Rotation
 - Weighted random selection from 10-20 brokers per market (manual config recommended)

@@ -62,85 +62,105 @@ const PLATFORM_SIGNATURES: PlatformSignature[] = [
 ];
 
 /**
- * Search for real estate brokers in a location
+ * Search for real estate brokers in a location using Z.ai Web Search API
  */
 async function searchBrokersViaSearchEngine(
   city: string,
   state: string
 ): Promise<string[]> {
   const query = `real estate agents ${city} ${state}`;
+  const apiKey = process.env.ZAI_API_KEY;
 
-  // Use DuckDuckGo HTML (no API key required)
-  const searchUrl = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`;
-
-  const browserPool = new BrowserPool();
+  if (!apiKey) {
+    logger.warn('Z.ai API key not configured, broker discovery disabled', {
+      city,
+      state,
+      hint: 'Set ZAI_API_KEY environment variable to enable automatic discovery',
+    });
+    return [];
+  }
 
   try {
-    const { page, release } = await browserPool.acquirePage({
-      id: 'search-engine',
-      name: 'Search Engine',
-      baseUrl: 'https://html.duckduckgo.com',
-      searchUrl,
-      listingUrlPattern: /.*/,
-      enabled: true,
-      rateLimit: 10,
-      selectors: {
-        listingCard: '.result',
-        price: '',
-        address: '',
-        beds: '',
-        baths: '',
-        sqft: '',
-        photo: '',
-        detailsUrl: 'a.result__a',
+    const response = await fetch('https://api.z.ai/api/paas/v4/web_search', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
       },
+      body: JSON.stringify({
+        search_engine: 'search-prime',
+        search_query: query,
+        count: 20,
+        search_recency_filter: 'noLimit',
+      }),
     });
 
-    try {
-      await page.goto(searchUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
-
-      // Extract domains from search results
-      const domains = await page.$$eval('.result__a', (links) => {
-        return links
-          .map((link) => {
-            try {
-              const href = link.getAttribute('href');
-              if (!href) return null;
-
-              // Extract domain from URL
-              const url = new URL(href.startsWith('//') ? `https:${href}` : href);
-              return url.hostname;
-            } catch {
-              return null;
-            }
-          })
-          .filter((domain): domain is string => {
-            if (!domain) return false;
-            // Filter out non-broker sites
-            const excludeDomains = [
-              'zillow.com', 'realtor.com', 'redfin.com', 'trulia.com',
-              'homes.com', 'homesnap.com', 'facebook.com', 'instagram.com',
-              'yelp.com', 'google.com', 'bing.com',
-            ];
-            return !excludeDomains.some((excluded) => domain.includes(excluded));
-          });
-      });
-
-      // Deduplicate and limit
-      const uniqueDomains = [...new Set(domains)].slice(0, 20);
-
-      logger.info('Discovered broker domains via search', {
-        city,
-        state,
-        count: uniqueDomains.length,
-      });
-
-      return uniqueDomains;
-    } finally {
-      await release();
+    if (!response.ok) {
+      throw new Error(`Z.ai API error: ${response.status} ${response.statusText}`);
     }
-  } finally {
-    await browserPool.cleanup();
+
+    const data = (await response.json()) as {
+      search_result: Array<{
+        title: string;
+        content: string;
+        link: string;
+        media?: string;
+        icon?: string;
+        refer?: string;
+        publish_date?: string;
+      }>;
+    };
+
+    // Extract domains from search results
+    const domains = data.search_result
+      .map((result) => {
+        try {
+          const url = new URL(result.link);
+          return url.hostname;
+        } catch {
+          return null;
+        }
+      })
+      .filter((domain): domain is string => {
+        if (!domain) return false;
+
+        // Filter out aggregator sites
+        const excludeDomains = [
+          'zillow.com',
+          'realtor.com',
+          'redfin.com',
+          'trulia.com',
+          'homes.com',
+          'homesnap.com',
+          'facebook.com',
+          'instagram.com',
+          'yelp.com',
+          'google.com',
+          'bing.com',
+          'wikipedia.org',
+          'youtube.com',
+        ];
+        return !excludeDomains.some((excluded) => domain.includes(excluded));
+      });
+
+    // Deduplicate
+    const uniqueDomains = [...new Set(domains)].slice(0, 20);
+
+    logger.info('Discovered broker domains via Z.ai search', {
+      city,
+      state,
+      count: uniqueDomains.length,
+      totalResults: data.search_result.length,
+    });
+
+    return uniqueDomains;
+  } catch (error) {
+    logger.error('Z.ai search failed', {
+      city,
+      state,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return [];
   }
 }
 
