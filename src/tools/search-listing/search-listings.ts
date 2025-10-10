@@ -16,7 +16,6 @@ import type { ListingSearchResult, PropertyStatus, PropertyType } from '../../ty
 import { ListingSearchResultSchema } from '../../types/listing.js';
 import { deduplicateListings } from '../../utils/deduplication.js';
 import { discoverBrokersForLocation, toBrokerSource } from '../../services/broker-discovery.js';
-import { getCachedBrokers, cacheBrokers, updateBrokerStats } from '../../services/broker-cache.js';
 import type { BrokerSource } from '../../types/scraper.js';
 
 interface BrokerConfig {
@@ -117,7 +116,7 @@ export async function searchListings(
 
   // Automatic discovery if no manual brokers found
   if (eligibleBrokers.length === 0) {
-    logger.info('No manual brokers configured, checking cache then discovery', { market });
+    logger.info('No manual brokers configured, starting live discovery via Z.ai', { market });
 
     const locationParts = validatedInput.location.split(',').map(s => s.trim());
     if (locationParts.length !== 2 || !locationParts[0] || !locationParts[1]) {
@@ -126,30 +125,11 @@ export async function searchListings(
     const [city, state] = locationParts;
     const stateAbbrev = state.length === 2 ? state : getStateAbbreviation(state);
 
-    // Check cache first
-    const cached = await getCachedBrokers(market);
-    let discovered: Array<{
-      url: string;
-      name: string;
-      domain: string;
-      platform: 'idx-broker' | 'showcase-idx' | 'diverse-solutions' | 'custom' | 'unknown';
-      confidence: number;
-      score: number;
-    }> = [];
+    // Live discovery via Z.ai (no cache)
+    const discovered = await discoverBrokersForLocation(city, stateAbbrev, 3);
 
-    if (cached && cached.length > 0) {
-      logger.info('Using cached discovered brokers', { market, count: cached.length });
-      discovered = cached;
-    } else {
-      logger.info('Cache miss, starting fresh discovery', { market });
-      discovered = await discoverBrokersForLocation(city, stateAbbrev, 3);
-
-      if (discovered.length === 0) {
-        throw new NetworkError('No brokers available (manual or discovered)', { market });
-      }
-
-      // Cache for future queries
-      await cacheBrokers(market, discovered);
+    if (discovered.length === 0) {
+      throw new NetworkError('No brokers available (manual or discovered)', { market });
     }
 
     // Convert discovered brokers to BrokerConfig format
@@ -165,11 +145,10 @@ export async function searchListings(
     }));
 
     usedDiscovery = true;
-    logger.info('Using automatically discovered brokers', {
+    logger.info('Using live discovered brokers', {
       market,
       count: eligibleBrokers.length,
       brokers: eligibleBrokers.map(b => b.url),
-      fromCache: cached !== null,
     });
   }
 
@@ -263,23 +242,11 @@ export async function searchListings(
           count: searchResults.length
         });
 
-        // Update broker stats if using discovery
-        if (usedDiscovery) {
-          const domain = new URL(broker.url).hostname;
-          await updateBrokerStats(market, domain, true);
-        }
-
       } catch (error) {
         logger.error('Failed to scrape broker', {
           brokerId: broker.id,
           error: error instanceof Error ? error.message : String(error)
         });
-
-        // Update failure stats if using discovery
-        if (usedDiscovery) {
-          const domain = new URL(broker.url).hostname;
-          await updateBrokerStats(market, domain, false);
-        }
       } finally {
         await release();
       }
@@ -289,16 +256,6 @@ export async function searchListings(
         brokerId: broker.id,
         error: error instanceof Error ? error.message : String(error)
       });
-
-      // Update failure stats if using discovery
-      if (usedDiscovery) {
-        try {
-          const domain = new URL(broker.url).hostname;
-          await updateBrokerStats(market, domain, false);
-        } catch {
-          // Ignore URL parsing errors
-        }
-      }
     }
   }
 
