@@ -1,0 +1,53 @@
+{
+  "brokers": [
+    {
+      "id": "example-idx-broker-birmingham-mi",
+      "url": "https://example-realestate.com",
+      "market": "birmingham-mi",
+      "idxPlatform": "idx-broker",
+      "weight": 10,
+      "lastUsed": 0,
+      "failureCount": 0,
+      "status": "active"
+    },
+    {
+      "id": "example-showcase-austin-tx",
+      "url": "https://example-austin-homes.com",
+      "market": "austin-tx",
+      "idxPlatform": "showcase-idx",
+      "weight": 8,
+      "lastUsed": 0,
+      "failureCount": 0,
+      "status": "active"
+    },
+    {
+      "id": "example-diverse-miami-fl",
+      "url": "https://example-miami-realty.com",
+      "market": "miami-fl",
+      "idxPlatform": "diverse-solutions",
+      "weight": 9,
+      "lastUsed": 0,
+      "failureCount": 0,
+      "status": "active"
+    }
+  ],
+  "_comments": {
+    "id": "Unique identifier: broker-name-market format",
+    "url": "Broker's website base URL (must include https://)",
+    "market": "Market identifier: city-state format (lowercase, hyphenated)",
+    "idxPlatform": "One of: idx-broker, showcase-idx, diverse-solutions, custom",
+    "weight": "Priority weight (1-10, higher = more likely to be selected)",
+    "lastUsed": "Timestamp of last use (automatically updated)",
+    "failureCount": "Number of consecutive failures (automatically tracked)",
+    "status": "One of: active, inactive, blocked"
+  },
+  "_howToFind": {
+    "step1": "Google search: 'real estate agents [your city] [your state]'",
+    "step2": "Look for local brokerages (avoid Zillow, Realtor.com, Redfin)",
+    "step3": "Find their property search page (usually /search or /listings)",
+    "step4": "Check page source to identify IDX platform:",
+    "idx-broker": "Look for: idx.js, idxwidgets.js, IDX- classes",
+    "showcase-idx": "Look for: showcase-sdk.js, showcase- classes",
+    "diverse-solutions": "Look for: ds-idx.js, ds- classes"
+  }
+}

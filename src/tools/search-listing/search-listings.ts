@@ -4,7 +4,7 @@
  */
 
 import { z } from 'zod';
-import { readFile } from 'fs/promises';
+import { readFile, access } from 'fs/promises';
 import { BrowserPool } from '../../scrapers/browser-pool.js';
 import { CacheManager } from '../../cache/cache-manager.js';
 import { IdxBrokerParser } from '../../scrapers/idx-broker-parser.js';
@@ -15,12 +15,15 @@ import { NetworkError, TimeoutError, ParseError } from '../../utils/errors.js';
 import type { ListingSearchResult, PropertyStatus, PropertyType } from '../../types/listing.js';
 import { ListingSearchResultSchema } from '../../types/listing.js';
 import { deduplicateListings } from '../../utils/deduplication.js';
+import { discoverBrokersForLocation, toBrokerSource } from '../../services/broker-discovery.js';
+import { getCachedBrokers, cacheBrokers, updateBrokerStats } from '../../services/broker-cache.js';
+import type { BrokerSource } from '../../types/scraper.js';
 
 interface BrokerConfig {
   id: string;
   url: string;
   market: string;
-  idxPlatform: 'idx-broker' | 'showcase-idx' | 'diverse-solutions' | 'custom';
+  idxPlatform: 'idx-broker' | 'showcase-idx' | 'diverse-solutions' | 'custom' | 'unknown';
   weight: number;
   lastUsed: number;
   failureCount: number;
@@ -95,13 +98,79 @@ export async function searchListings(
 
   const market = parseMarketFromLocation(validatedInput.location);
 
-  const configData = await readFile(configPath, 'utf-8');
-  const config: BrokerSourceConfig = JSON.parse(configData);
+  // Try manual config first, fall back to automatic discovery
+  let eligibleBrokers: BrokerConfig[] = [];
+  let usedDiscovery = false;
 
-  const eligibleBrokers = selectBrokersForMarket(config.brokers, market, 2);
+  try {
+    await access(configPath);
+    const configData = await readFile(configPath, 'utf-8');
+    const config: BrokerSourceConfig = JSON.parse(configData);
+    eligibleBrokers = selectBrokersForMarket(config.brokers, market, 2);
 
+    if (eligibleBrokers.length > 0) {
+      logger.info('Using manual broker configuration', { market, count: eligibleBrokers.length });
+    }
+  } catch {
+    // Manual config not available or no brokers for market
+  }
+
+  // Automatic discovery if no manual brokers found
   if (eligibleBrokers.length === 0) {
-    throw new NetworkError('No eligible brokers available', { market });
+    logger.info('No manual brokers configured, checking cache then discovery', { market });
+
+    const locationParts = validatedInput.location.split(',').map(s => s.trim());
+    if (locationParts.length !== 2 || !locationParts[0] || !locationParts[1]) {
+      throw new Error('Invalid location format. Use "City, State" format.');
+    }
+    const [city, state] = locationParts;
+    const stateAbbrev = state.length === 2 ? state : getStateAbbreviation(state);
+
+    // Check cache first
+    const cached = await getCachedBrokers(market);
+    let discovered: Array<{
+      url: string;
+      name: string;
+      domain: string;
+      platform: 'idx-broker' | 'showcase-idx' | 'diverse-solutions' | 'custom' | 'unknown';
+      confidence: number;
+      score: number;
+    }> = [];
+
+    if (cached && cached.length > 0) {
+      logger.info('Using cached discovered brokers', { market, count: cached.length });
+      discovered = cached;
+    } else {
+      logger.info('Cache miss, starting fresh discovery', { market });
+      discovered = await discoverBrokersForLocation(city, stateAbbrev, 3);
+
+      if (discovered.length === 0) {
+        throw new NetworkError('No brokers available (manual or discovered)', { market });
+      }
+
+      // Cache for future queries
+      await cacheBrokers(market, discovered);
+    }
+
+    // Convert discovered brokers to BrokerConfig format
+    eligibleBrokers = discovered.map(broker => ({
+      id: `${broker.domain.replace(/[^a-z0-9]/gi, '-')}-${market}`,
+      url: broker.url,
+      market,
+      idxPlatform: broker.platform,
+      weight: Math.floor(broker.score),
+      lastUsed: 0,
+      failureCount: 0,
+      status: 'active' as const,
+    }));
+
+    usedDiscovery = true;
+    logger.info('Using automatically discovered brokers', {
+      market,
+      count: eligibleBrokers.length,
+      brokers: eligibleBrokers.map(b => b.url),
+      fromCache: cached !== null,
+    });
   }
 
   const allListingsWithSource: Array<{ listing: ListingSearchResult; source: string }> = [];
@@ -194,11 +263,23 @@ export async function searchListings(
           count: searchResults.length
         });
 
+        // Update broker stats if using discovery
+        if (usedDiscovery) {
+          const domain = new URL(broker.url).hostname;
+          await updateBrokerStats(market, domain, true);
+        }
+
       } catch (error) {
         logger.error('Failed to scrape broker', {
           brokerId: broker.id,
           error: error instanceof Error ? error.message : String(error)
         });
+
+        // Update failure stats if using discovery
+        if (usedDiscovery) {
+          const domain = new URL(broker.url).hostname;
+          await updateBrokerStats(market, domain, false);
+        }
       } finally {
         await release();
       }
@@ -208,6 +289,16 @@ export async function searchListings(
         brokerId: broker.id,
         error: error instanceof Error ? error.message : String(error)
       });
+
+      // Update failure stats if using discovery
+      if (usedDiscovery) {
+        try {
+          const domain = new URL(broker.url).hostname;
+          await updateBrokerStats(market, domain, false);
+        } catch {
+          // Ignore URL parsing errors
+        }
+      }
     }
   }
 
@@ -228,7 +319,8 @@ export async function searchListings(
     totalResults: uniqueListings.length,
     brokerCount: eligibleBrokers.length,
     duplicatesRemoved: allListingsWithSource.length - uniqueListings.length,
-    durationMs: output.executionTimeMs
+    durationMs: output.executionTimeMs,
+    usedAutoDiscovery: usedDiscovery,
   });
 
   return output;

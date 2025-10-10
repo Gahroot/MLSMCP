@@ -102,6 +102,28 @@ npm run typecheck
 
 ## Usage
 
+### Configure Brokers (Required)
+
+Before using the server, configure brokers for your target markets. See `TESTING.md` for detailed setup instructions.
+
+Quick example - create `config/broker-sources.json`:
+```json
+{
+  "brokers": [
+    {
+      "id": "your-broker-market",
+      "url": "https://broker-website.com",
+      "market": "city-state",
+      "idxPlatform": "idx-broker",
+      "weight": 10,
+      "lastUsed": 0,
+      "failureCount": 0,
+      "status": "active"
+    }
+  ]
+}
+```
+
 ### Start MCP Server
 
 ```bash
@@ -213,8 +235,34 @@ config/
 
 ## Architecture Highlights
 
+### Automatic Broker Discovery 🆕 (Infrastructure Ready)
+The automatic discovery system is **fully implemented** but currently requires manual broker configuration due to search engine anti-bot protections.
+
+**Infrastructure includes:**
+- **Search Engine Integration**: Ready to use with Google/Bing API keys
+- **Platform Detection**: Automatically identifies IDX platform (idx-broker, showcase-idx, diverse-solutions)
+- **Quality Scoring**: Ranks brokers by confidence and domain authority
+- **Persistent Caching**: Discovered brokers cached for 7 days in `data/discovered-brokers.json`
+- **Success Tracking**: Monitors broker performance and adjusts rankings
+- **Fallback Hierarchy**: Manual config → Cache → Discovery
+
+**Current limitation:**
+- DuckDuckGo HTML blocks automated requests
+- Requires Google/Bing Search API key or proxy service
+- Manual broker configuration recommended (see `TESTING.md`)
+
+**How it would work with API access:**
+1. User searches for "Birmingham, MI"
+2. System checks `broker-sources.json` for manual brokers
+3. If none found, searches "real estate agents Birmingham MI" via search API
+4. Visits top 20 broker sites and detects IDX platform
+5. Scores brokers (platform confidence + domain quality)
+6. Caches top 3 brokers for future queries
+7. Tracks success/failure rates to improve rankings
+
 ### Broker Pool Rotation
-- Weighted random selection from 10-20 brokers per market
+- Weighted random selection from 10-20 brokers per market (manual config recommended)
+- Automatic discovery infrastructure ready for API integration
 - Load distribution prevents rate limiting
 - Automatic failure tracking and broker retirement
 - Configurable reuse threshold (default: 10 minutes)

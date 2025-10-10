@@ -76,8 +76,11 @@ temp/
 logs/
 cache-operations.log
 data/saved-searches.json
+data/discovered-brokers.json
+config/broker-sources.json
 .cache/
 .npm/
 .playwright/
 *.tsbuildinfo
 package-lock.json
+test-*.js
