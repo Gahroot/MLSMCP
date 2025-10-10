@@ -1,0 +1,154 @@
+{
+  "brokers": [
+    {
+      "id": "wearedobi-birmingham",
+      "url": "https://wearedobi.com",
+      "market": "birmingham-mi",
+      "idxPlatform": "idx-broker",
+      "weight": 9,
+      "lastUsed": 0,
+      "failureCount": 0,
+      "status": "active"
+    },
+    {
+      "id": "logansells-birmingham",
+      "url": "https://logansells.com",
+      "market": "birmingham-mi",
+      "idxPlatform": "showcase-idx",
+      "weight": 8,
+      "lastUsed": 0,
+      "failureCount": 0,
+      "status": "active"
+    },
+    {
+      "id": "hallhunter-birmingham",
+      "url": "https://www.hallhunter.com",
+      "market": "birmingham-mi",
+      "idxPlatform": "idx-broker",
+      "weight": 9,
+      "lastUsed": 0,
+      "failureCount": 0,
+      "status": "active"
+    },
+    {
+      "id": "maxbroock-birmingham",
+      "url": "https://www.maxbroock.com",
+      "market": "birmingham-mi",
+      "idxPlatform": "diverse-solutions",
+      "weight": 10,
+      "lastUsed": 0,
+      "failureCount": 0,
+      "status": "active"
+    },
+    {
+      "id": "cbwm-birmingham",
+      "url": "https://www.cbwm.com",
+      "market": "birmingham-mi",
+      "idxPlatform": "idx-broker",
+      "weight": 10,
+      "lastUsed": 0,
+      "failureCount": 0,
+      "status": "active"
+    },
+    {
+      "id": "remerica-birmingham",
+      "url": "https://www.remerica.com",
+      "market": "birmingham-mi",
+      "idxPlatform": "showcase-idx",
+      "weight": 7,
+      "lastUsed": 0,
+      "failureCount": 0,
+      "status": "active"
+    },
+    {
+      "id": "kw-oakland",
+      "url": "https://www.kwoakland.com",
+      "market": "birmingham-mi",
+      "idxPlatform": "idx-broker",
+      "weight": 8,
+      "lastUsed": 0,
+      "failureCount": 0,
+      "status": "active"
+    },
+    {
+      "id": "reimaginerealty-birmingham",
+      "url": "https://reimaginerealty.com",
+      "market": "birmingham-mi",
+      "idxPlatform": "showcase-idx",
+      "weight": 7,
+      "lastUsed": 0,
+      "failureCount": 0,
+      "status": "active"
+    },
+    {
+      "id": "johnstoneandstonerock",
+      "url": "https://johnstoneandstonerock.com",
+      "market": "birmingham-mi",
+      "idxPlatform": "custom",
+      "weight": 6,
+      "lastUsed": 0,
+      "failureCount": 0,
+      "status": "active"
+    },
+    {
+      "id": "century21-town-country",
+      "url": "https://www.c21tc.com",
+      "market": "birmingham-mi",
+      "idxPlatform": "showcase-idx",
+      "weight": 8,
+      "lastUsed": 0,
+      "failureCount": 0,
+      "status": "active"
+    },
+    {
+      "id": "realestateone-birmingham",
+      "url": "https://www.realestateone.com",
+      "market": "birmingham-mi",
+      "idxPlatform": "idx-broker",
+      "weight": 9,
+      "lastUsed": 0,
+      "failureCount": 0,
+      "status": "active"
+    },
+    {
+      "id": "cottinghamrealty",
+      "url": "https://www.cottinghamrealty.com",
+      "market": "birmingham-mi",
+      "idxPlatform": "showcase-idx",
+      "weight": 7,
+      "lastUsed": 0,
+      "failureCount": 0,
+      "status": "active"
+    },
+    {
+      "id": "bhhs-michigan",
+      "url": "https://www.bhhsmi.com",
+      "market": "birmingham-mi",
+      "idxPlatform": "diverse-solutions",
+      "weight": 9,
+      "lastUsed": 0,
+      "failureCount": 0,
+      "status": "active"
+    },
+    {
+      "id": "lakesfrontrealty",
+      "url": "https://www.lakesfrontrealty.com",
+      "market": "birmingham-mi",
+      "idxPlatform": "idx-broker",
+      "weight": 6,
+      "lastUsed": 0,
+      "failureCount": 0,
+      "status": "active"
+    },
+    {
+      "id": "thebernardgroup",
+      "url": "https://www.thebernardgroup.com",
+      "market": "birmingham-mi",
+      "idxPlatform": "showcase-idx",
+      "weight": 8,
+      "lastUsed": 0,
+      "failureCount": 0,
+      "status": "active"
+    }
+  ]
+}

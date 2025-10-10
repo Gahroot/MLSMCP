@@ -1,0 +1,15 @@
+{
+  "searches": [
+    {
+      "id": "cfa7c6f3-4c43-47d8-a7b9-f70fb96d747e",
+      "userId": "user-123",
+      "name": "Test Search",
+      "criteria": {
+        "location": "Ann Arbor, MI"
+      },
+      "createdAt": "2025-10-08T19:06:55.374Z",
+      "lastChecked": "2025-10-08T19:06:55.376Z"
+    }
+  ],
+  "version": "1.0.0"
+}
