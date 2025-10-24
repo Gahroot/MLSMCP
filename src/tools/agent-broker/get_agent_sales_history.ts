@@ -17,7 +17,7 @@ import type {
  */
 const GetAgentSalesHistoryParamsSchema = z.object({
   agentId: z.string().min(1, 'Agent ID is required'),
-  months: z.number().int().positive().optional()
+  months: z.number().int().positive('Months parameter must be a positive number').optional()
 });
 
 /**

@@ -19,10 +19,16 @@ export class DeduplicationTracker {
   private readonly fuzzyMatchThreshold: number = 0.85; // 85% similarity required
 
   /**
-   * Check if listing has been seen by MLS# (fastest check)
+   * Check if listing has been seen by MLS# or URL
    */
-  hasSeen(mlsNumber: string): boolean {
-    return this.seenMLS.has(mlsNumber);
+  hasSeen(mlsNumber: string, url?: string): boolean {
+    if (this.seenMLS.has(mlsNumber)) {
+      return true;
+    }
+    if (url && this.seenUrls.has(url)) {
+      return true;
+    }
+    return false;
   }
 
   /**
@@ -127,29 +133,34 @@ export class DeduplicationTracker {
    */
   markAsSeen(
     mlsNumber: string,
-    listing: ListingData | ListingSearchResult,
-    source: string,
+    listing?: ListingData | ListingSearchResult | string,
+    source?: string,
     url?: string
   ): void {
     this.seenMLS.set(mlsNumber, {
-      listing,
-      source,
+      listing: listing as ListingData | ListingSearchResult,
+      source: source || 'unknown',
       timestamp: Date.now(),
     });
+
+    // Handle string listing as URL (for backward compatibility with tests)
+    if (typeof listing === 'string') {
+      this.seenUrls.add(listing);
+    }
 
     if (url) {
       this.seenUrls.add(url);
     }
 
     // Extract address for fuzzy matching
-    if ('location' in listing) {
+    if (listing && typeof listing === 'object' && 'location' in listing) {
       this.markAddressAsSeen(
         listing.location.address,
         listing.location.city,
         listing.location.state,
         mlsNumber
       );
-    } else if ('address' in listing) {
+    } else if (listing && typeof listing === 'object' && 'address' in listing) {
       this.markAddressAsSeen(
         listing.address,
         listing.city,

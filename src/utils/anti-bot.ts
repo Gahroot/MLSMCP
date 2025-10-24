@@ -69,8 +69,10 @@ export function generateRandomMousePath(
 
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
-    const x = startX + (endX - startX) * t + (Math.random() - 0.5) * 10;
-    const y = startY + (endY - startY) * t + (Math.random() - 0.5) * 10;
+    const isFirstOrLast = i === 0 || i === steps;
+    const randomVariation = isFirstOrLast ? 0 : (Math.random() - 0.5) * 10;
+    const x = startX + (endX - startX) * t + randomVariation;
+    const y = startY + (endY - startY) * t + randomVariation;
     path.push({ x, y });
   }
 

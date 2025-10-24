@@ -17,7 +17,7 @@ import type {
  */
 const GetAgentListingsParamsSchema = z.object({
   agentId: z.string().min(1, 'Agent ID is required'),
-  status: z.enum(['active', 'pending', 'sold', 'off_market', 'coming_soon'] as const).optional()
+  status: z.enum(['active', 'pending', 'sold', 'off_market', 'coming_soon'] as const, { errorMap: () => ({ message: 'Invalid status filter' }) }).optional()
 });
 
 /**

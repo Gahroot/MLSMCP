@@ -23,7 +23,7 @@ import type { BrokerSource } from '../../types/scraper.js';
  * Zod schema for input validation
  */
 const SearchAgentsParamsSchema = z.object({
-  location: z.string().min(1, 'Location is required'),
+  location: z.string().min(1, 'Location parameter is required'),
   specialization: z.enum([
     'buyer',
     'seller',
@@ -34,8 +34,8 @@ const SearchAgentsParamsSchema = z.object({
     'new_construction',
     'relocation',
     'foreclosure'
-  ] as const).optional(),
-  minRating: z.number().min(0).max(5).optional()
+  ] as const, { errorMap: () => ({ message: 'Invalid specialization' }) }).optional(),
+  minRating: z.number().min(0).max(5, 'minRating must be between 1 and 5').optional()
 });
 
 /**

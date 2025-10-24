@@ -9,6 +9,7 @@ import { logger } from '../../utils/logger.js';
 import { ListingSearchResultSchema } from '../../types/listing.js';
 import type { ListingSearchResult, PropertyType, PropertyStatus } from '../../types/listing.js';
 import type { SearchCriteria } from '../../types/index.js';
+import { SearchNotFoundError } from './delete-saved-search.js';
 
 /**
  * Input schema for getting new listings
@@ -44,16 +45,6 @@ export const GetNewListingsOutputSchema = z.object({
 });
 
 export type GetNewListingsOutput = z.infer<typeof GetNewListingsOutputSchema>;
-
-/**
- * Custom error for search not found
- */
-export class SearchNotFoundError extends Error {
-  constructor(searchId: string) {
-    super(`Saved search not found: ${searchId}`);
-    this.name = 'SearchNotFoundError';
-  }
-}
 
 /**
  * Custom error for unauthorized access
@@ -179,15 +170,19 @@ export async function getNewListings(
     throw new UnauthorizedAccessError(validatedInput.searchId, validatedInput.userId);
   }
 
-  const sinceDate = validatedInput.sinceDate ?? savedSearch.lastChecked ?? savedSearch.createdAt;
+  const sinceDate = validatedInput.sinceDate ?? savedSearch.lastChecked;
   const now = new Date().toISOString();
 
   const allListings = mockListings ?? [];
 
-  const matchingListings = allListings
-    .filter(listing => matchesCriteria(listing, savedSearch.criteria))
-    .filter(listing => isNewSinceDate(listing, sinceDate))
-    .slice(0, validatedInput.limit);
+  let matchingListings = allListings
+    .filter(listing => matchesCriteria(listing, savedSearch.criteria));
+
+  if (sinceDate) {
+    matchingListings = matchingListings.filter(listing => isNewSinceDate(listing, sinceDate));
+  }
+
+  matchingListings = matchingListings.slice(0, validatedInput.limit);
 
   await updateLastChecked(validatedInput.searchId, now);
 
@@ -203,7 +198,7 @@ export async function getNewListings(
     searchName: savedSearch.name,
     listings: matchingListings,
     totalCount: matchingListings.length,
-    sinceDate,
+    sinceDate: sinceDate ?? savedSearch.createdAt,
     lastChecked: now,
     criteria: {
       location: savedSearch.criteria.location,

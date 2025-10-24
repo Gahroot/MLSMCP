@@ -13,6 +13,40 @@ import { BrowserPool } from './scrapers/browser-pool.js';
 import { CacheManager } from './cache/cache-manager.js';
 import { searchListings, SearchListingsInputSchema } from './tools/search-listing/search-listings.js';
 import { getListingDetails, GetListingDetailsInputSchema } from './tools/search-listing/get-listing-details.js';
+import { getListingPhotos, GetListingPhotosInputSchema } from './tools/search-listing/get-listing-photos.js';
+import { getOpenHouses, GetOpenHousesInputSchema } from './tools/search-listing/get-open-houses.js';
+import { getPriceHistory, GetPriceHistoryInputSchema } from './tools/search-listing/get-price-history.js';
+import {
+  getMarketStats,
+  GetMarketStatsInputSchema,
+  getComparableSales,
+  GetComparableSalesInputSchema,
+  getPriceTrends,
+  GetPriceTrendsInputSchema,
+  getInventoryLevels,
+  GetInventoryLevelsInputSchema,
+  getDaysOnMarket,
+  GetDaysOnMarketInputSchema
+} from './tools/market-analysis/index.js';
+import { searchAgents } from './tools/agent-broker/search_agents.js';
+import { getAgentDetails } from './tools/agent-broker/get_agent_details.js';
+import { getAgentListings } from './tools/agent-broker/get_agent_listings.js';
+import { getAgentSalesHistory } from './tools/agent-broker/get_agent_sales_history.js';
+import { searchBrokerages } from './tools/agent-broker/search_brokerages.js';
+import {
+  createSavedSearch,
+  CreateSavedSearchInputSchema,
+  listSavedSearches,
+  ListSavedSearchesInputSchema,
+  deleteSavedSearch,
+  DeleteSavedSearchInputSchema,
+  getNewListings,
+  GetNewListingsInputSchema
+} from './tools/saved-searches/index.js';
+import { searchByPolygon, SearchByPolygonInputSchema } from './tools/map-location/search_by_polygon.js';
+import { searchByRadius, SearchByRadiusInputSchema } from './tools/map-location/search_by_radius.js';
+import { getNearbyAmenities, GetNearbyAmenitiesInputSchema } from './tools/map-location/get_nearby_amenities.js';
+import { getCommuteTimes, GetCommuteTimesInputSchema } from './tools/map-location/get_commute_times.js';
 import { calculateMortgageHandler } from './tools/mortgage-financial/calculate_mortgage.js';
 import { getAffordabilityHandler } from './tools/mortgage-financial/get_affordability.js';
 import { compareFinancingHandler } from './tools/mortgage-financial/compare_financing.js';
@@ -23,10 +57,14 @@ import { getPropertyTaxes, PropertyTaxesInputSchema } from './tools/property-det
 import { getSchoolInfo, SchoolInfoInputSchema } from './tools/property-details/get_school_info.js';
 import { getNeighborhoodInfo, NeighborhoodInfoInputSchema } from './tools/property-details/get_neighborhood_info.js';
 import { getHoaInfo, HoaInfoInputSchema } from './tools/property-details/get_hoa_info.js';
+import { GreatSchoolsClient } from './integrations/greatschools.js';
+import { WalkScoreClient } from './integrations/walkscore.js';
 
 // Initialize core services
 const cache = new CacheManager();
 const browserPool = new BrowserPool();
+const greatSchoolsClient = new GreatSchoolsClient(cache);
+const walkScoreClient = new WalkScoreClient(cache);
 
 // Error handling wrapper
 function wrapToolHandler<T extends z.ZodTypeAny>(
@@ -530,71 +568,84 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const validated = GetListingDetailsInputSchema.parse(params);
       return await getListingDetails(validated, browserPool, cache);
     },
-    get_listing_photos: async (params) => ({
-      status: 'success',
-      message: 'Get listing photos not yet implemented',
-      params
-    }),
-    get_open_houses: async (params) => ({
-      status: 'success',
-      message: 'Get open houses not yet implemented',
-      params
-    }),
-    get_price_history: async (params) => ({
-      status: 'success',
-      message: 'Get price history not yet implemented',
-      params
-    }),
-    get_market_stats: async (params) => ({
-      status: 'success',
-      message: 'Get market stats not yet implemented',
-      params
-    }),
-    get_comparable_sales: async (params) => ({
-      status: 'success',
-      message: 'Get comparable sales not yet implemented',
-      params
-    }),
-    get_price_trends: async (params) => ({
-      status: 'success',
-      message: 'Get price trends not yet implemented',
-      params
-    }),
-    get_inventory_levels: async (params) => ({
-      status: 'success',
-      message: 'Get inventory levels not yet implemented',
-      params
-    }),
-    get_days_on_market: async (params) => ({
-      status: 'success',
-      message: 'Get days on market not yet implemented',
-      params
-    }),
-    search_agents: async (params) => ({
-      status: 'success',
-      message: 'Search agents not yet implemented',
-      params
-    }),
-    get_agent_details: async (params) => ({
-      status: 'success',
-      message: 'Get agent details not yet implemented',
-      params
-    }),
-    get_agent_listings: async (params) => ({
-      status: 'success',
-      message: 'Get agent listings not yet implemented',
-      params
-    }),
-    get_agent_sales_history: async (params) => ({
-      status: 'success',
-      message: 'Get agent sales history not yet implemented',
-      params
-    }),
-    search_brokerages: async (params) => ({
-      status: 'success',
-      message: 'Search brokerages not yet implemented',
-      params
-    }),
+    get_listing_photos: async (params) => {
+      const validated = GetListingPhotosInputSchema.parse(params);
+      return await getListingPhotos(validated, browserPool, cache);
+    },
+    get_open_houses: async (params) => {
+      const validated = GetOpenHousesInputSchema.parse(params);
+      return await getOpenHouses(validated, browserPool, cache);
+    },
+    get_price_history: async (params) => {
+      const validated = GetPriceHistoryInputSchema.parse(params);
+      return await getPriceHistory(validated, browserPool, cache);
+    },
+    get_market_stats: async (params) => {
+      const validated = GetMarketStatsInputSchema.parse(params);
+      const searchResults = await searchListings({ location: validated.location }, browserPool, cache);
+      return getMarketStats(searchResults.results as unknown as readonly import('./types/listing.js').ListingData[], {
+        location: validated.location,
+        timeRange: validated.timeRange,
+        ...(validated.propertyType !== undefined && { propertyType: validated.propertyType })
+      });
+    },
+    get_comparable_sales: async (params) => {
+      const validated = GetComparableSalesInputSchema.parse(params);
+      const searchResults = await searchListings({ location: '' }, browserPool, cache);
+      return getComparableSales(searchResults.results as unknown as readonly import('./types/listing.js').ListingData[], {
+        subjectProperty: {
+          beds: validated.subjectProperty.beds,
+          baths: validated.subjectProperty.baths,
+          propertyType: validated.subjectProperty.propertyType,
+          ...(validated.subjectProperty.sqft !== undefined && { sqft: validated.subjectProperty.sqft }),
+          ...(validated.subjectProperty.yearBuilt !== undefined && { yearBuilt: validated.subjectProperty.yearBuilt })
+        },
+        subjectLatitude: validated.subjectLatitude,
+        subjectLongitude: validated.subjectLongitude,
+        ...(validated.maxDistanceMiles !== undefined && { maxDistanceMiles: validated.maxDistanceMiles }),
+        ...(validated.maxResults !== undefined && { maxResults: validated.maxResults })
+      }, cache);
+    },
+    get_price_trends: async (params) => {
+      const validated = GetPriceTrendsInputSchema.parse(params);
+      const searchResults = await searchListings({ location: validated.location }, browserPool, cache);
+      return getPriceTrends(searchResults.results as unknown as readonly import('./types/listing.js').ListingData[], {
+        location: validated.location,
+        ...(validated.propertyType !== undefined && { propertyType: validated.propertyType }),
+        ...(validated.monthsBack !== undefined && { monthsBack: validated.monthsBack })
+      }, cache);
+    },
+    get_inventory_levels: async (params) => {
+      const validated = GetInventoryLevelsInputSchema.parse(params);
+      const searchResults = await searchListings({ location: validated.location }, browserPool, cache);
+      return getInventoryLevels(searchResults.results as unknown as readonly import('./types/listing.js').ListingData[], {
+        location: validated.location,
+        ...(validated.propertyType !== undefined && { propertyType: validated.propertyType })
+      }, cache);
+    },
+    get_days_on_market: async (params) => {
+      const validated = GetDaysOnMarketInputSchema.parse(params);
+      const searchResults = await searchListings({ location: validated.location }, browserPool, cache);
+      return getDaysOnMarket(searchResults.results as unknown as readonly import('./types/listing.js').ListingData[], {
+        location: validated.location,
+        ...(validated.propertyType !== undefined && { propertyType: validated.propertyType })
+      }, cache);
+    },
+    search_agents: async (params) => {
+      return await searchAgents(params as import('./tools/agent-broker/types.js').SearchAgentsParams);
+    },
+    get_agent_details: async (params) => {
+      return await getAgentDetails(params as import('./tools/agent-broker/types.js').GetAgentDetailsParams);
+    },
+    get_agent_listings: async (params) => {
+      return await getAgentListings(params as import('./tools/agent-broker/types.js').GetAgentListingsParams);
+    },
+    get_agent_sales_history: async (params) => {
+      return await getAgentSalesHistory(params as import('./tools/agent-broker/types.js').GetAgentSalesHistoryParams);
+    },
+    search_brokerages: async (params) => {
+      return await searchBrokerages(params as import('./tools/agent-broker/types.js').SearchBrokeragesParams);
+    },
     get_property_features: async (params) => {
       const validated = PropertyFeaturesInputSchema.parse(params);
       return await getPropertyFeatures(validated);
@@ -615,46 +666,38 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const validated = HoaInfoInputSchema.parse(params);
       return await getHoaInfo(validated);
     },
-    create_saved_search: async (params) => ({
-      status: 'success',
-      message: 'Create saved search not yet implemented',
-      params
-    }),
-    list_saved_searches: async (params) => ({
-      status: 'success',
-      message: 'List saved searches not yet implemented',
-      params
-    }),
-    delete_saved_search: async (params) => ({
-      status: 'success',
-      message: 'Delete saved search not yet implemented',
-      params
-    }),
-    get_new_listings: async (params) => ({
-      status: 'success',
-      message: 'Get new listings not yet implemented',
-      params
-    }),
-    search_by_polygon: async (params) => ({
-      status: 'success',
-      message: 'Search by polygon not yet implemented',
-      params
-    }),
-    search_by_radius: async (params) => ({
-      status: 'success',
-      message: 'Search by radius not yet implemented',
-      params
-    }),
-    get_nearby_amenities: async (params) => ({
-      status: 'success',
-      message: 'Get nearby amenities not yet implemented',
-      params
-    }),
-    get_commute_times: async (params) => ({
-      status: 'success',
-      message: 'Get commute times not yet implemented',
-      params
-    }),
+    create_saved_search: async (params) => {
+      const validated = CreateSavedSearchInputSchema.parse(params);
+      return await createSavedSearch(validated);
+    },
+    list_saved_searches: async (params) => {
+      const validated = ListSavedSearchesInputSchema.parse(params);
+      return await listSavedSearches(validated);
+    },
+    delete_saved_search: async (params) => {
+      const validated = DeleteSavedSearchInputSchema.parse(params);
+      return await deleteSavedSearch(validated);
+    },
+    get_new_listings: async (params) => {
+      const validated = GetNewListingsInputSchema.parse(params);
+      return await getNewListings(validated);
+    },
+    search_by_polygon: async (params) => {
+      const validated = SearchByPolygonInputSchema.parse(params);
+      return await searchByPolygon(validated, browserPool, cache);
+    },
+    search_by_radius: async (params) => {
+      const validated = SearchByRadiusInputSchema.parse(params);
+      return await searchByRadius(validated, browserPool, cache);
+    },
+    get_nearby_amenities: async (params) => {
+      const validated = GetNearbyAmenitiesInputSchema.parse(params);
+      return await getNearbyAmenities(validated, cache, greatSchoolsClient, walkScoreClient);
+    },
+    get_commute_times: async (params) => {
+      const validated = GetCommuteTimesInputSchema.parse(params);
+      return await getCommuteTimes(validated, cache);
+    },
     calculate_mortgage: async (params) => calculateMortgageHandler(params as any),
     get_affordability: async (params) => getAffordabilityHandler(params as any),
     compare_financing: async (params) => compareFinancingHandler(params as any),

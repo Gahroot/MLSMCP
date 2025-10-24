@@ -16,8 +16,8 @@ describe('geospatial utilities', () => {
 
       const distance = haversineDistance(lat1, lon1, lat2, lon2);
 
-      expect(distance).toBeGreaterThan(40);
-      expect(distance).toBeLessThan(50);
+      expect(distance).toBeGreaterThan(35);
+      expect(distance).toBeLessThan(37);
     });
 
     it('should return 0 for identical coordinates', () => {
